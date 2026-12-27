@@ -130,6 +130,33 @@ document.querySelectorAll('[data-nav-section]').forEach((btn) => {
   });
 });
 
+let lastSyncedSidebarSection = '';
+
+function syncDesktopSidebarScroll(activeId, activeLink) {
+  if (!sidebarEl || window.innerWidth <= 991) return;
+  const maxScroll = sidebarEl.scrollHeight - sidebarEl.clientHeight;
+  if (maxScroll <= 2) return;
+  if (activeId === lastSyncedSidebarSection) return;
+  lastSyncedSidebarSection = activeId;
+
+  if (activeId === 'hero') {
+    sidebarEl.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (activeId === 'contact') {
+    sidebarEl.scrollTo({ top: maxScroll, behavior: 'smooth' });
+    return;
+  }
+  if (!activeLink) return;
+  const sbRect = sidebarEl.getBoundingClientRect();
+  const lkRect = activeLink.getBoundingClientRect();
+  const desiredTop = sidebarEl.scrollTop + (lkRect.top - sbRect.top) - (sidebarEl.clientHeight - lkRect.height) * 0.55;
+  sidebarEl.scrollTo({
+    top: Math.max(0, Math.min(maxScroll, desiredTop)),
+    behavior: 'smooth',
+  });
+}
+
 function updateActiveSidebarLink() {
   if (homeView?.hasAttribute('hidden')) return;
   let activeId = 'hero';
@@ -138,9 +165,16 @@ function updateActiveSidebarLink() {
     const top = sec.getBoundingClientRect().top + window.scrollY;
     if (triggerY >= top) activeId = sec.getAttribute('id');
   });
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+    activeId = 'contact';
+  }
+  let activeLink = null;
   navLinks.forEach((link) => {
-    link.classList.toggle('active', link.getAttribute('href') === `#${activeId}`);
+    const isMatch = link.getAttribute('href') === `#${activeId}`;
+    link.classList.toggle('active', isMatch);
+    if (isMatch) activeLink = link;
   });
+  syncDesktopSidebarScroll(activeId, activeLink);
 }
 
 window.addEventListener('scroll', updateActiveSidebarLink, { passive: true });
